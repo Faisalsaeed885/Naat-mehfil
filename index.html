@@ -84,10 +84,13 @@ function play(v) {
   scrollTo(0, 0);
 }
 
+// spelling ka farq nazar andaz: Madina/Madeena, Noor/Nur, Mustafa/Mustaffa
+const norm = t => t.toLowerCase().replace(/ee/g, "i").replace(/oo/g, "u").replace(/(.)\1+/g, "$1").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
 function render() {
-  const q = $("q").value.trim().toLowerCase();
+  const words = norm($("q").value).split(" ").filter(Boolean);
   const source = filter === "fav" ? favs : videos.filter(v => filter === "all" || v.handle === filter);
-  const found = source.filter(v => (v.title + " " + v.by).toLowerCase().includes(q));
+  const found = source.filter(v => { const t = norm(v.title + " " + v.by); return words.every(w => t.includes(w)) });
   $("list").replaceChildren(...found.slice(0, shown).map(v => {
     const card = el("article", { className: "card" });
     const text = el("div", { textContent: v.title, dir: "auto" });
@@ -103,6 +106,11 @@ function render() {
     card.append(el("img", { src: v.img, alt: "", loading: "lazy" }), text, heart);
     return card;
   }));
+  if (words.length) {
+    const note = el("p", { textContent: found.length ? found.length + " نعتیں ملیں" : "کوئی نعت نہیں ملی۔ انگلش حروف میں لکھیں، مثلاً: qurban", dir: "auto" });
+    note.style.textAlign = "center";
+    $("list").prepend(note);
+  }
   if (found.length > shown) {
     const more = el("button", { textContent: "مزید دکھائیں" });
     more.onclick = () => { shown += 60; render() };
