@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0b3d2e">
+<title>نعت محفل - Naat Mehfil</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f3ea;color:#14241e;font-family:system-ui,"Noto Nastaliq Urdu",sans-serif}
+header{position:sticky;top:0;background:#0b3d2e;color:#fff;padding:12px;z-index:2}
+h1{margin:0 0 8px;font-size:22px;color:#f1d58a;text-align:center}
+input{width:100%;padding:10px 14px;border:0;border-radius:20px;font-size:16px}
+#chips{display:flex;gap:8px;overflow-x:auto;padding-top:10px}
+button{border:0;border-radius:16px;padding:6px 14px;font:inherit;white-space:nowrap;cursor:pointer}
+button.on{background:#f1d58a}
+#player{display:none;background:#000}#player iframe{width:100%;aspect-ratio:16/9;border:0;display:block;min-height:200px}
+#msg{text-align:center;padding:16px;line-height:2}
+.card{display:flex;gap:10px;background:#fff;margin:8px;padding:8px;border-radius:12px;align-items:center}
+.card img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.card div{flex:1;font-size:14px;line-height:1.9}.card small{display:block;color:#667}
+footer{text-align:center;font-size:12px;padding:20px;line-height:2}
+</style>
+</head>
+<body>
+<header>
+<h1>نعت محفل</h1>
+<input id="q" type="search" placeholder="نعت تلاش کریں / Naat search karein">
+<div id="chips"></div>
+</header>
+<div id="player"></div>
+<div id="msg"></div>
+<main id="list"></main>
+<footer>ویڈیوز YouTube سے چلتی ہیں<br>
+<a href="privacy.html">Privacy Policy</a> · <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy</a></footer>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
