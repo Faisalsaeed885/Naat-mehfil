@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0b3d2e">
+<title>نعت محفل - Naat Mehfil</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f3ea;color:#14241e;font-family:system-ui,"Noto Nastaliq Urdu",sans-serif}
+header{position:sticky;top:0;background:#0b3d2e;color:#fff;padding:12px;z-index:2}
+h1{margin:0 0 8px;font-size:22px;color:#f1d58a;text-align:center}
+input{width:100%;padding:10px 14px;border:0;border-radius:20px;font-size:16px}
+#chips{display:flex;gap:8px;overflow-x:auto;padding-top:10px}
+button{border:0;border-radius:16px;padding:6px 14px;font:inherit;white-space:nowrap;cursor:pointer}
+button.on{background:#f1d58a}
+#player{display:none;background:#000}#player iframe{width:100%;aspect-ratio:16/9;border:0;display:block;min-height:200px}
+#msg{text-align:center;padding:16px;line-height:2}
+.card{display:flex;gap:10px;background:#fff;margin:8px;padding:8px;border-radius:12px;align-items:center}
+.card img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
+.card div{flex:1;font-size:14px;line-height:1.9}.card small{display:block;color:#667}
+footer{text-align:center;font-size:12px;padding:20px;line-height:2}
+</style>
+</head>
+<body>
+<header>
+<h1>نعت محفل</h1>
+<input id="q" type="search" placeholder="نعت تلاش کریں / Naat search karein">
+<div id="chips"></div>
+</header>
+<div id="player"></div>
+<div id="msg"></div>
+<main id="list"></main>
+<footer>ویڈیوز YouTube سے چلتی ہیں<br>
+<a href="privacy.html">Privacy Policy</a> · <a href="https://www.youtube.com/t/terms">YouTube Terms</a> · <a href="https://policies.google.com/privacy">Google Privacy</a></footer>
+<script>
+const API_KEY = "AIzaSyBsokXb9h64ZDKdb2Q3R5EOUM_PeHmIquU";
+
+const CHANNELS = [
+  { name: "اویس رضا قادری", handle: "@owaisrazaqadriofficial" },
+  { name: "حافظ طاہر قادری", handle: "@hafiztahirqadri" },
+  { name: "فرحان علی قادری", handle: "@farhanaliqadriofficial4526" }
+];
+
+const $ = id => document.getElementById(id);
+let videos = [], filter = "all", shown = 60;
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
+let favs = load("favs", []);
+
+async function api(path, params) {
+  const url = "https://www.googleapis.com/youtube/v3/" + path + "?" + new URLSearchParams({ ...params, key: API_KEY });
+  const r = await fetch(url);
+  if (!r.ok) throw new Error((await r.json()).error.message);
+  return r.json();
+}
+
+async function fetchChannel(c) {
+  const key = "ch:" + c.handle, cached = load(key, null);
+  if (cached && Date.now() - cached.time < 864e5) return cached.items;
+  const info = await api("channels", { part: "contentDetails", forHandle: c.handle });
+  if (!info.items?.length) throw new Error("Channel nahi mila: " + c.handle);
+  const playlistId = info.items[0].contentDetails.relatedPlaylists.uploads;
+  let items = [], pageToken = "";
+  for (let i = 0; i < 10; i++) {
+    const d = await api("playlistItems", { part: "snippet", playlistId, maxResults: 50, pageToken });
+    for (const { snippet: s } of d.items)
+      if (s.thumbnails?.medium) items.push({ id: s.resourceId.videoId, title: s.title, img: s.thumbnails.medium.url, by: c.name, handle: c.handle });
+    pageToken = d.nextPageToken;
+    if (!pageToken) break;
+  }
+  save(key, { time: Date.now(), items });
+  return items;
+}
+
+function el(tag, props) { return Object.assign(document.createElement(tag), props) }
+
+function play(v) {
+  const f = el("iframe", { src: `https://www.youtube.com/embed/${v.id}?autoplay=1&playsinline=1`, title: v.title, allow: "autoplay; encrypted-media; picture-in-picture", allowFullscreen: true });
+  $("player").replaceChildren(f);
+  $("player").style.display = "block";
+  scrollTo(0, 0);
+}
+
+function render() {
+  const q = $("q").value.trim().toLowerCase();
+  const source = filter === "fav" ? favs : videos.filter(v => filter === "all" || v.handle === filter);
+  const found = source.filter(v => (v.title + " " + v.by).toLowerCase().includes(q));
+  $("list").replaceChildren(...found.slice(0, shown).map(v => {
+    const card = el("article", { className: "card" });
+    const text = el("div", { textContent: v.title, dir: "auto" });
+    text.append(el("small", { textContent: v.by }));
+    const isFav = favs.some(f => f.id === v.id);
+    const heart = el("button", { textContent: isFav ? "♥" : "♡", ariaLabel: "پسندیدہ" });
+    heart.onclick = e => {
+      e.stopPropagation();
+      favs = isFav ? favs.filter(f => f.id !== v.id) : [v, ...favs];
+      save("favs", favs); render();
+    };
+    card.onclick = () => play(v);
+    card.append(el("img", { src: v.img, alt: "", loading: "lazy" }), text, heart);
+    return card;
+  }));
+  if (found.length > shown) {
+    const more = el("button", { textContent: "مزید دکھائیں" });
+    more.onclick = () => { shown += 60; render() };
+    $("list").append(more);
+  }
+}
+
+function chips() {
+  const all = [["all", "سب"], ["fav", "♥ پسندیدہ"], ...CHANNELS.map(c => [c.handle, c.name])];
+  $("chips").replaceChildren(...all.map(([id, name]) => {
+    const b = el("button", { textContent: name, className: id === filter ? "on" : "" });
+    b.onclick = () => { filter = id; shown = 60; chips(); render() };
+    return b;
+  }));
+}
+
+async function start() {
+  chips();
+  if (!API_KEY) { $("msg").textContent = "YouTube API key ابھی نہیں ڈالی گئی"; return }
+  $("msg").textContent = "نعتیں آ رہی ہیں…";
+  const results = await Promise.allSettled(CHANNELS.map(fetchChannel));
+  videos = results.flatMap(r => r.value || []);
+  const errors = results.filter(r => r.status === "rejected").map(r => r.reason.message);
+  $("msg").textContent = errors.join(" | ");
+  render();
+}
+$("q").oninput = () => { shown = 60; render() };
+start();
+</script>
+</body>
+</html>
